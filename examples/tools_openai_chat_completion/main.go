@@ -125,8 +125,8 @@ func main() {
 	history = append(history, openai.SystemMessage(
 		"You are a helpful time assistant. "+
 			"When asked about time at particular locations, "+
-			"always use the get_time tool to fetch live data. "+
-			"Never guess or use hardcoded rates.",
+			"always use the get_time tool to get current time in a given timezone. "+
+			"Never guess the time.",
 	))
 
 	scanner := bufio.NewScanner(os.Stdin)
