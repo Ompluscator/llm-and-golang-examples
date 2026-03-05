@@ -18,7 +18,65 @@ import (
 
 var client openai.Client
 
-func extractCompanyInformation(companyInformation string) (string, time.Duration, error) {
+var jsonSchema = shared.ResponseFormatJSONSchemaJSONSchemaParam{
+	Name:   "CompanyInformation",
+	Strict: openai.Bool(true),
+	Schema: map[string]interface{}{
+		"type": "object",
+		"properties": map[string]interface{}{
+			"company": map[string]interface{}{
+				"type":        "object",
+				"description": "The company information.",
+				"properties": map[string]interface{}{
+					"name": map[string]interface{}{
+						"type":        "string",
+						"description": "The name of the company.",
+					},
+					"description": map[string]interface{}{
+						"type":        "string",
+						"description": "The description of the company.",
+					},
+					"address": map[string]interface{}{
+						"type":        "object",
+						"description": "The address of the company.",
+						"properties": map[string]interface{}{
+							"streetName": map[string]interface{}{
+								"type":        []string{"string", "null"},
+								"description": "The street name of the company.",
+							},
+							"streetNumber": map[string]interface{}{
+								"type":        []string{"string", "null"},
+								"description": "The street number of the company.",
+							},
+							"city": map[string]interface{}{
+								"type":        []string{"string", "null"},
+								"description": "The city of the company.",
+							},
+						},
+						"required": []string{
+							"streetName",
+							"streetNumber",
+							"city",
+						},
+						"additionalProperties": false,
+					},
+				},
+				"required": []string{
+					"name",
+					"description",
+					"address",
+				},
+				"additionalProperties": false,
+			},
+		},
+		"required": []string{
+			"company",
+		},
+		"additionalProperties": false,
+	},
+}
+
+func extractCompanyInformation(companyInformation string) (string, error) {
 	start := time.Now()
 
 	resp, err := client.Chat.Completions.New(context.Background(), openai.ChatCompletionNewParams{
@@ -26,83 +84,50 @@ func extractCompanyInformation(companyInformation string) (string, time.Duration
 		Messages: []openai.ChatCompletionMessageParamUnion{
 			openai.SystemMessage(
 				"You are a legal advisor. " +
-					"Given a company's information, extract the company's name, description, and address.",
+					"Given a company's information, extract the company's name, description, and address." +
+					"You must provide company description in English",
 			),
 			openai.UserMessage(companyInformation),
 		},
 		ReasoningEffort: "minimal",
 		ResponseFormat: openai.ChatCompletionNewParamsResponseFormatUnion{
 			OfJSONSchema: &shared.ResponseFormatJSONSchemaParam{
-				Type: "json_schema",
-				JSONSchema: shared.ResponseFormatJSONSchemaJSONSchemaParam{
-					Name:   "CompanyInformation",
-					Strict: openai.Bool(true),
-					Schema: map[string]interface{}{
-						"type": "object",
-						"properties": map[string]interface{}{
-							"company": map[string]interface{}{
-								"type":        "object",
-								"description": "The company information.",
-								"properties": map[string]interface{}{
-									"name": map[string]interface{}{
-										"type":        "string",
-										"description": "The name of the company.",
-									},
-									"description": map[string]interface{}{
-										"type":        "string",
-										"description": "The description of the company.",
-									},
-									"address": map[string]interface{}{
-										"type":        "object",
-										"description": "The address of the company.",
-										"properties": map[string]interface{}{
-											"streetName": map[string]interface{}{
-												"type":        []string{"string", "null"},
-												"description": "The street name of the company.",
-											},
-											"streetNumber": map[string]interface{}{
-												"type":        []string{"string", "null"},
-												"description": "The street number of the company.",
-											},
-											"city": map[string]interface{}{
-												"type":        []string{"string", "null"},
-												"description": "The city of the company.",
-											},
-										},
-										"required": []string{
-											"streetName",
-											"streetNumber",
-											"city",
-										},
-										"additionalProperties": false,
-									},
-								},
-								"required": []string{
-									"name",
-									"description",
-									"address",
-								},
-								"additionalProperties": false,
-							},
-						},
-						"required": []string{
-							"company",
-						},
-						"additionalProperties": false,
-					},
-				},
+				Type:       "json_schema",
+				JSONSchema: jsonSchema,
 			},
 		},
 	})
 	duration := time.Since(start)
+	fmt.Println("Duration: " + duration.String())
 
 	if err != nil {
-		return "", duration, fmt.Errorf("API call failed: %w", err)
+		return "", fmt.Errorf("API call failed: %w", err)
 	} else if len(resp.Choices) != 1 {
-		return "", duration, fmt.Errorf("unexpected API response: number of choices are %d", len(resp.Choices))
+		return "", fmt.Errorf("unexpected API response: number of choices are %d", len(resp.Choices))
 	}
 
-	return resp.Choices[0].Message.Content, duration, nil
+	return resp.Choices[0].Message.Content, nil
+}
+
+func extractWebsiteContent(websiteURL string) (string, error) {
+	req, err := http.NewRequest("GET", websiteURL, nil)
+	if err != nil {
+		return "", err
+	}
+
+	httpClient := &http.Client{}
+	response, err := httpClient.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer response.Body.Close()
+
+	data, err := io.ReadAll(response.Body)
+	if err != nil {
+		return "", err
+	}
+
+	return html2text.HTML2Text(string(data)), nil
 }
 
 func main() {
@@ -126,33 +151,17 @@ func main() {
 		return
 	}
 
-	req, err := http.NewRequest("GET", website, nil)
+	companyInformation, err := extractWebsiteContent(website)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		return
 	}
 
-	httpClient := &http.Client{}
-	response, err := httpClient.Do(req)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "error: %v\n", err)
-		return
-	}
-	defer response.Body.Close()
-
-	data, err := io.ReadAll(response.Body)
+	result, err := extractCompanyInformation(companyInformation)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		return
 	}
 
-	companyInformation := html2text.HTML2Text(string(data))
-	result, duration, err := extractCompanyInformation(companyInformation)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "error: %v\n", err)
-		return
-	}
-
-	fmt.Println("Duration: " + duration.String())
 	fmt.Println("Result: " + result)
 }
