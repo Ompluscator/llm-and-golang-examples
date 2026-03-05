@@ -17,7 +17,7 @@ var client openai.Client
 
 func talkToAgent(userInput string) (string, error) {
 	params := responses.ResponseNewParams{
-		Model: openai.ChatModelGPT4oMini,
+		Model: openai.ChatModelGPT4_1Mini,
 		Instructions: openai.String(
 			"You are a helpful assistant.",
 		),

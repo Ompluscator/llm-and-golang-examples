@@ -84,7 +84,7 @@ func callTool(call openai.ChatCompletionMessageToolCall) (string, error) {
 func talkToAgent() (string, error) {
 	for {
 		resp, err := client.Chat.Completions.New(context.Background(), openai.ChatCompletionNewParams{
-			Model:    openai.ChatModelGPT4oMini,
+			Model:    openai.ChatModelGPT4_1Mini,
 			Messages: history,
 			Tools: []openai.ChatCompletionToolParam{
 				getTimeToolDefinition,
