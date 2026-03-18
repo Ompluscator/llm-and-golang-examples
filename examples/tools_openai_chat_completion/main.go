@@ -134,7 +134,7 @@ func main() {
 	fmt.Println()
 
 	for {
-		fmt.Print("You: ")
+		fmt.Print("Human: ")
 		if !scanner.Scan() {
 			break
 		}

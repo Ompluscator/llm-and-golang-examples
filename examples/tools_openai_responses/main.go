@@ -27,7 +27,7 @@ func getCurrentTime(timezone string) (string, error) {
 	return now.Format("2006-01-02 15:04:05"), nil
 }
 
-var toolDefinition = responses.ToolUnionParam{
+var getTimeToolDefinition = responses.ToolUnionParam{
 	OfFunction: &responses.FunctionToolParam{
 		Name:        "get_time",
 		Description: openai.String("Fetch the current time in a given timezone."),
@@ -93,7 +93,9 @@ func talkToAgent(userInput string) (string, error) {
 		Input: responses.ResponseNewParamsInputUnion{
 			OfString: openai.String(userInput),
 		},
-		Tools: []responses.ToolUnionParam{toolDefinition},
+		Tools: []responses.ToolUnionParam{
+			getTimeToolDefinition,
+		},
 	}
 
 	if previousResponseID != "" {
@@ -147,7 +149,9 @@ func talkToAgent(userInput string) (string, error) {
 			Input: responses.ResponseNewParamsInputUnion{
 				OfInputItemList: toolResultItems,
 			},
-			Tools: []responses.ToolUnionParam{toolDefinition},
+			Tools: []responses.ToolUnionParam{
+				getTimeToolDefinition,
+			},
 		}
 	}
 }
@@ -163,7 +167,7 @@ func main() {
 	fmt.Println()
 
 	for {
-		fmt.Print("You: ")
+		fmt.Print("Human: ")
 
 		if !scanner.Scan() {
 			break
@@ -183,6 +187,6 @@ func main() {
 			continue
 		}
 
-		fmt.Printf("Assistant: %s\n\n", text)
+		fmt.Printf("Agent: %s\n\n", text)
 	}
 }

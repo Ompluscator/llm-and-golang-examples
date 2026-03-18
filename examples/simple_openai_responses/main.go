@@ -53,9 +53,13 @@ func talkToAgent(userInput string) (string, error) {
 }
 
 func main() {
-	client = openai.NewClient(
-		option.WithAPIKey(os.Getenv("OPENAI_API_KEY")),
-	)
+	apiKey := os.Getenv("OPENAI_API_KEY")
+	if apiKey == "" {
+		fmt.Fprintln(os.Stderr, "error: OPENAI_API_KEY environment variable is not set")
+		os.Exit(1)
+	}
+
+	client = openai.NewClient(option.WithAPIKey(apiKey))
 
 	scanner := bufio.NewScanner(os.Stdin)
 
@@ -63,7 +67,7 @@ func main() {
 	fmt.Println()
 
 	for {
-		fmt.Print("You: ")
+		fmt.Print("Human: ")
 
 		if !scanner.Scan() {
 			break
@@ -83,6 +87,6 @@ func main() {
 			continue
 		}
 
-		fmt.Printf("Assistant: %s\n\n", text)
+		fmt.Printf("Agent: %s\n\n", text)
 	}
 }
