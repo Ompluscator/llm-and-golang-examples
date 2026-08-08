@@ -75,7 +75,7 @@ func extractCompanyInformation(companyInformation string) (string, error) {
 	start := time.Now()
 
 	resp, err := client.Messages.New(context.Background(), anthropic.MessageNewParams{
-		Model:     anthropic.ModelClaudeHaiku4_5,
+		Model:     anthropic.ModelClaudeSonnet4_6,
 		MaxTokens: 4096,
 		System: []anthropic.TextBlockParam{
 			{Text: "You are a legal advisor. " +
