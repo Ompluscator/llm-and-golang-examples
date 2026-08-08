@@ -36,7 +36,7 @@ func getCurrentTime(timezone string) (string, error) {
 	return now.Format("2006-01-02 15:04:05"), nil
 }
 
-var getTimeTool = functionTool{
+var getTimeToolDefinition = functionTool{
 	Type:        "function",
 	Name:        "get_time",
 	Description: "Fetch the current time in a given timezone.",
@@ -169,7 +169,7 @@ func talkToAgent(userInput string) (string, error) {
 		Model:                 model,
 		Input:                 userInput,
 		SystemInstruction:     systemPrompt,
-		Tools:                 []functionTool{getTimeTool},
+		Tools:                 []functionTool{getTimeToolDefinition},
 		PreviousInteractionID: previousInteractionID,
 	}
 
@@ -208,7 +208,7 @@ func talkToAgent(userInput string) (string, error) {
 					Result: result,
 				},
 				SystemInstruction:     systemPrompt,
-				Tools:                 []functionTool{getTimeTool},
+				Tools:                 []functionTool{getTimeToolDefinition},
 				PreviousInteractionID: previousInteractionID,
 			}
 			continue

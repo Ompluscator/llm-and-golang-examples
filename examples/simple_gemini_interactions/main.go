@@ -1,9 +1,3 @@
-// Simple chat against Gemini's Interactions API — the newer, stateful API
-// Google recommends over legacy generateContent (see simple_gemini_generate_content).
-//
-// There is no Go SDK for it yet, so this talks to the REST endpoint directly.
-// See tools_gemini_interactions for the tool-use variant and more detail on
-// the wire format.
 package main
 
 import (
